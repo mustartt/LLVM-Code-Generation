@@ -19,9 +19,8 @@ using namespace llvm;
 extern MachineFunction *solutionPopulateMachineIR(MachineModuleInfo &,
                                                   llvm::Function &, Register,
                                                   Register);
-extern MachineFunction *populateMachineIR(MachineModuleInfo &,
-                                                  llvm::Function &, Register,
-                                                  Register);
+extern MachineFunction *populateMachineIR(MachineModuleInfo &, llvm::Function &,
+                                          Register, Register);
 
 bool checkFunctionCorrectness(MachineFunction *Res, Register W0, Register W1) {
   // Take care of the liveness since we did not explain how to do that.
@@ -51,9 +50,10 @@ int main() {
     errs() << TT << " is not available with this build of LLVM\n";
     return -1;
   }
-  auto *LLVMTM = static_cast<CodeGenTargetMachineImpl *>(
-      TheTarget->createTargetMachine(TT, "", "", TargetOptions(), std::nullopt,
-                                     std::nullopt, CodeGenOptLevel::Default));
+  auto *LLVMTM =
+      static_cast<CodeGenTargetMachineImpl *>(TheTarget->createTargetMachine(
+          Triple(TT), "", "", TargetOptions(), std::nullopt, std::nullopt,
+          CodeGenOptLevel::Default));
   MachineModuleInfoWrapperPass MMIWP(LLVMTM);
   LLVMContext Context;
   Module MyModule("MyModule", Context);
@@ -99,7 +99,6 @@ int main() {
   MachineFunction *YourTurnRes =
       populateMachineIR(MMIWP.getMMI(), *Foo, W0, W1);
   bool yourTurnIsCorrect = checkFunctionCorrectness(YourTurnRes, W0, W1);
-
 
   return !(solutionIsCorrect && yourTurnIsCorrect);
 }

@@ -9,6 +9,8 @@
 #include "llvm/CodeGenTypes/LowLevelType.h" // For LLT.
 #include "llvm/IR/Function.h"
 #include "llvm/IR/InstrTypes.h" // For ICMP_EQ.
+#include <llvm/CodeGen/MachineBasicBlock.h>
+#include <llvm/CodeGen/MachineInstrBuilder.h>
 
 using namespace llvm;
 
@@ -51,6 +53,72 @@ MachineFunction *populateMachineIR(MachineModuleInfo &MMI, Function &Foo,
   int FrameIndex = MF.getFrameInfo().CreateStackObject(32, VarStackAlign,
                                                        /*IsSpillSlot=*/false);
 
-  // TODO: Populate MF.
+  MachineBasicBlock *EntryMBB = MF.CreateMachineBasicBlock();
+  MachineBasicBlock *CondMBB = MF.CreateMachineBasicBlock();
+  MachineBasicBlock *ExitMBB = MF.CreateMachineBasicBlock();
+  MF.push_back(EntryMBB);
+  MF.push_back(CondMBB);
+  MF.push_back(ExitMBB);
+
+  EntryMBB->addSuccessor(CondMBB);
+  EntryMBB->addSuccessor(ExitMBB);
+  CondMBB->addSuccessor(ExitMBB);
+
+  // EntryBB
+  MachineIRBuilder Builder(MF);
+  Builder.setInsertPt(*EntryMBB, EntryMBB->end());
+
+  Register A = Builder.buildCopy(I32, W0).getReg(0);
+  Register B = Builder.buildCopy(I32, W1).getReg(0);
+  Register VarAddr = Builder.buildFrameIndex(VarAddrLLT, 0).getReg(0);
+
+  Register AddRes = Builder.buildAdd(I32, A, B).getReg(0);
+  Builder.buildStore(AddRes, VarAddr, PtrInfo, VarStackAlign);
+
+  Register Const =
+      Builder
+          .buildConstant(
+              I32, *ConstantInt::get(Type::getInt32Ty(Foo.getContext()), 255))
+          .getReg(0);
+  Register Var =
+      Builder.buildLoad(I32, VarAddr, PtrInfo, VarStackAlign).getReg(0);
+  Register CondRes =
+      Builder.buildICmp(CmpInst::ICMP_EQ, I1, Var, Const).getReg(0);
+  Builder.buildBrCond(CondRes, *CondMBB);
+  Builder.buildBr(*ExitMBB);
+
+  // CondBB
+  Builder.setInsertPt(*CondMBB, CondMBB->end());
+
+  Var = Builder.buildLoad(I32, VarAddr, PtrInfo, VarStackAlign).getReg(0);
+  Builder.buildCopy(W0, Var);
+
+  Builder.buildInstr(TargetOpcode::INLINEASM, {}, {})
+      .addExternalSymbol("bl @bar")
+      .addImm(0)
+      .addReg(W0, RegState::Implicit);
+  Builder.buildInstr(TargetOpcode::INLINEASM, {}, {})
+      .addExternalSymbol("bl @baz")
+      .addImm(0)
+      .addReg(W0, RegState::Implicit | RegState::Define);
+
+  Register CallRes = Builder.buildCopy(I32, W0).getReg(0);
+  Builder.buildStore(CallRes, VarAddr, PtrInfo, VarStackAlign);
+
+  // ExitBB
+  Builder.setInsertPt(*ExitMBB, ExitMBB->end());
+
+  Var = Builder.buildLoad(I32, VarAddr, PtrInfo, VarStackAlign).getReg(0);
+  Builder.buildCopy(W0, Var);
+
+  Builder.buildInstr(TargetOpcode::INLINEASM, {}, {})
+      .addExternalSymbol("bl @bar")
+      .addImm(0)
+      .addReg(W0, RegState::Implicit);
+
+  Builder.buildInstr(TargetOpcode::INLINEASM, {}, {})
+      .addExternalSymbol("ret")
+      .addImm(0);
+
   return &MF;
 }

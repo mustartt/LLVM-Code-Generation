@@ -1,0 +1,45 @@
+# Machine code for function solution_foo: IsSSA, TracksLiveness
+Frame Objects:
+  fi#0: size=32, align=4, at location [SP]
+
+bb.0:
+  successors: %bb.1(0x40000000), %bb.2(0x40000000); %bb.1(50.00%), %bb.2(50.00%)
+  liveins: $w0, $w1
+  %0:_(s32) = COPY $w0
+  %1:_(s32) = COPY $w1
+  %2:_(p0) = G_FRAME_INDEX %stack.0
+  %3:_(s32) = G_ADD %0:_, %1:_
+  G_STORE %3:_(s32), %2:_(p0) :: (store (s32))
+  %4:_(s32) = G_CONSTANT i32 255
+  %5:_(s32) = G_LOAD %2:_(p0) :: (load (s32))
+  %6:_(s1) = G_ICMP intpred(eq), %5:_(s32), %4:_
+  G_BRCOND %6:_(s1), %bb.1
+  G_BR %bb.2
+
+bb.1:
+; predecessors: %bb.0
+  successors: %bb.2(0x80000000); %bb.2(100.00%)
+
+  %7:_(s32) = G_LOAD %2:_(p0) :: (load (s32))
+  $w0 = COPY %7:_(s32)
+  INLINEASM &"bl @bar" [attdialect], implicit $w0
+  INLINEASM &"bl @baz" [attdialect], implicit-def $w0
+  %8:_(s32) = COPY $w0
+  G_STORE %8:_(s32), %2:_(p0) :: (store (s32))
+
+bb.2:
+; predecessors: %bb.0, %bb.1
+
+  %9:_(s32) = G_LOAD %2:_(p0) :: (load (s32))
+  $w0 = COPY %9:_(s32)
+  INLINEASM &"bl @bar" [attdialect], implicit $w0
+  INLINEASM &ret [attdialect]
+
+# End machine code for function solution_foo.
+
+# Machine code for function foo: IsSSA, TracksLiveness
+Frame Objects:
+  fi#0: size=32, align=4, at location [SP]
+
+# End machine code for function foo.
+

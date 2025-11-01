@@ -9,6 +9,8 @@
 #include "llvm/IR/Type.h"
 #include "llvm/Support/Debug.h" // For errs().
 
+#include <cassert>
+#include <llvm/IR/GlobalValue.h>
 #include <memory> // For unique_ptr
 
 using namespace llvm;
@@ -57,4 +59,63 @@ using namespace llvm;
 //
 // declare void @bar(i32)
 // declare i32 @baz(...)
-std::unique_ptr<Module> myBuildModule(LLVMContext &Ctxt) { return nullptr; }
+std::unique_ptr<Module> myBuildModule(LLVMContext &Ctx) {
+  auto M = std::make_unique<Module>("Module", Ctx);
+
+  M->getOrInsertFunction("baz",
+                         FunctionType::get(Type::getInt32Ty(Ctx), {}, false));
+  M->getOrInsertFunction(
+      "bar",
+      FunctionType::get(Type::getVoidTy(Ctx), {Type::getInt32Ty(Ctx)}, false));
+
+  FunctionType *FT =
+      FunctionType::get(Type::getVoidTy(Ctx),
+                        {Type::getInt32Ty(Ctx), Type::getInt32Ty(Ctx)}, false);
+  Function *F =
+      Function::Create(FT, llvm::GlobalValue::ExternalLinkage, "foo", M.get());
+
+  BasicBlock *Entry = BasicBlock::Create(Ctx, "entry", F);
+  BasicBlock *Cond = BasicBlock::Create(Ctx, "cond", F);
+  BasicBlock *Exit = BasicBlock::Create(Ctx, "exit", F);
+
+  // Entry BB
+  IRBuilder<> Builder(Entry);
+  Value *VarPtr = Builder.CreateAlloca(Type::getInt32Ty(Ctx), nullptr);
+  Value *APtr = Builder.CreateAlloca(Type::getInt32Ty(Ctx), nullptr);
+  Value *BPtr = Builder.CreateAlloca(Type::getInt32Ty(Ctx), nullptr);
+
+  Builder.CreateStore(F->getArg(0), APtr);
+  Builder.CreateStore(F->getArg(1), BPtr);
+
+  Value *AddResult =
+      Builder.CreateAdd(Builder.CreateLoad(Type::getInt32Ty(Ctx), APtr),
+                        Builder.CreateLoad(Type::getInt32Ty(Ctx), BPtr));
+
+  Builder.CreateStore(AddResult, VarPtr);
+  Value *CmpResult =
+      Builder.CreateICmpEQ(Builder.CreateLoad(Type::getInt32Ty(Ctx), VarPtr),
+                           ConstantInt::get(Type::getInt32Ty(Ctx), 255));
+
+  Builder.CreateCondBr(CmpResult, Cond, Exit);
+
+  // Cond BB
+  Builder.SetInsertPoint(Cond);
+
+  Function *Bar = M->getFunction("bar");
+  Function *Baz = M->getFunction("baz");
+
+  Value *CallArg = Builder.CreateLoad(Type::getInt32Ty(Ctx), VarPtr);
+  Builder.CreateCall(Bar->getFunctionType(), Bar, {CallArg});
+  Value *CallResult = Builder.CreateCall(Baz->getFunctionType(), Baz, {});
+
+  Builder.CreateStore(CallResult, VarPtr);
+  Builder.CreateBr(Exit);
+
+  // Exit BB
+  Builder.SetInsertPoint(Exit);
+  Value *CallArgExit = Builder.CreateLoad(Type::getInt32Ty(Ctx), VarPtr);
+  Builder.CreateCall(Bar->getFunctionType(), Bar, {CallArgExit});
+  Builder.CreateRetVoid();
+
+  return M;
+}
