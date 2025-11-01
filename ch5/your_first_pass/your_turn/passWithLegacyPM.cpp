@@ -1,6 +1,7 @@
 #include "llvm/IR/Function.h"
 #include "llvm/Pass.h"          // For FunctionPass & INITIALIZE_PASS.
 #include "llvm/Support/Debug.h" // For errs().
+#include <llvm/PassRegistry.h>
 
 using namespace llvm;
 
@@ -13,17 +14,26 @@ void initializeYourTurnConstantPropagationPass(PassRegistry &);
 };
 
 namespace {
-class YourTurnConstantPropagation /* TODO: Fill in the blanks */ {
+class YourTurnConstantPropagation : public FunctionPass {
 public:
-  YourTurnConstantPropagation() /* TODO: Fill in the blanks */ {}
+  static char ID;
 
-  // TODO: Fill in the blanks.
+  YourTurnConstantPropagation() : FunctionPass(ID) {
+    initializeYourTurnConstantPropagationPass(*PassRegistry::getPassRegistry());
+  }
+
+  bool runOnFunction(Function &F) override {
+    return solutionConstantPropagation(F);
+  }
 };
+
 } // End anonymous namespace.
 
-// TODO: Remove and add proper implementation
-void llvm::initializeYourTurnConstantPropagationPass(PassRegistry &) {}
+char YourTurnConstantPropagation::ID = 0;
+
+INITIALIZE_PASS(YourTurnConstantPropagation, "cst-prop",
+                "YourTurnConstantPropagation", false, false)
 
 Pass *createYourTurnPassForLegacyPM() {
-  return nullptr; // TODO: Fill in the blanks.
+  return new YourTurnConstantPropagation();
 }
