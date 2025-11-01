@@ -1,0 +1,125 @@
+Processing function 'foo
+define i32 @foo(i32 noundef %arg) {
+bb:
+  %i = shl i32 5, 3
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  %i3 = sdiv i32 %i, 5
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  %i5 = or i32 %i, 3855
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ %i3, %bb2 ], [ %i5, %bb4 ]
+  ret i32 %.0
+}
+define i32 @foo.1(i32 noundef %arg) {
+bb:
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ 8, %bb2 ], [ 3887, %bb4 ]
+  ret i32 %.0
+}
+define i32 @foo(i32 noundef %arg) {
+bb:
+  %i = shl i32 5, 3
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  %i3 = sdiv i32 %i, 5
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  %i5 = or i32 %i, 3855
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ %i3, %bb2 ], [ %i5, %bb4 ]
+  ret i32 %.0
+}
+
+
+## Reference implementation
+
+
+## Your implementation
+
+Both your solution and the provided solution did something, which one is better?
+######
+Processing function 'bar
+define i32 @bar(i32 noundef %arg) {
+bb:
+  %i = shl i32 -1, 3
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  %i3 = udiv i32 %i, 3
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  %i5 = or i32 %i, 3855
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ %i3, %bb2 ], [ %i5, %bb4 ]
+  %i7 = add i32 %.0, 1
+  ret i32 %i7
+}
+define i32 @bar.2(i32 noundef %arg) {
+bb:
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ 1431655762, %bb2 ], [ -1, %bb4 ]
+  %i7 = add i32 %.0, 1
+  ret i32 %i7
+}
+define i32 @bar(i32 noundef %arg) {
+bb:
+  %i = shl i32 -1, 3
+  %i1 = icmp ne i32 %arg, 0
+  br i1 %i1, label %bb2, label %bb4
+
+bb2:                                              ; preds = %bb
+  %i3 = udiv i32 %i, 3
+  br label %bb6
+
+bb4:                                              ; preds = %bb
+  %i5 = or i32 %i, 3855
+  br label %bb6
+
+bb6:                                              ; preds = %bb4, %bb2
+  %.0 = phi i32 [ %i3, %bb2 ], [ %i5, %bb4 ]
+  %i7 = add i32 %.0, 1
+  ret i32 %i7
+}
+
+
+## Reference implementation
+
+
+## Your implementation
+
+Both your solution and the provided solution did something, which one is better?
+######
